@@ -12,7 +12,7 @@ import grpc
 from .. import tradelocker_pb2 as pb
 from .errors import ApiException, TradeOutcomeUnknown
 from .values import Number, TradeCommand, need_id, positive, seconds, to_decimal
-from .tradelocker_account import TradeLockerAccount, _on_connection, _request_id
+from .tradelocker_account import TradeLockerAccount, _cancels, _on_connection, _request_id
 
 _FINAL = (pb.COMPLETED, pb.REJECTED, pb.EXPIRED_BEFORE_DISPATCH)
 _KEEP_ASKING = (grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED, grpc.StatusCode.INTERNAL, grpc.StatusCode.UNKNOWN, grpc.StatusCode.CANCELLED,
@@ -309,7 +309,7 @@ class TradeLockerService:
             raise ApiException("DEADLINE_EXCEEDED", "the time was over before the order was sent", grpc.StatusCode.DEADLINE_EXCEEDED) from error
         before = {p.id: (p.side, to_decimal(p.quantity)) for p in snapshot.positions if p.symbol_id == instrument.id}
         request_id = _request_id("")
-        connection = str(connection_id)
+        connection, before_cancels = str(connection_id), _cancels()
         command: Any = None
         lost: Optional[TradeOutcomeUnknown] = None
         try:
@@ -326,7 +326,10 @@ class TradeLockerService:
                     raise lost
             else:
                 command = await self.wait_for_result(command, _left(until), poll_interval=poll_interval, connection_id=connection_id)
-            return await self._find_position(command, side, Decimal(quantity), instrument.id, before, until, poll_interval, connection_id)
+            result = await self._find_position(command, side, Decimal(quantity), instrument.id, before, until, poll_interval, connection_id)
+            if _cancels() > before_cancels and command.state not in _FINAL:  # Ctrl+C while this code runs: Python would throw the result away
+                raise asyncio.CancelledError("this task was asked to stop")
+            return result
         except TradeOutcomeUnknown:
             raise
         except asyncio.CancelledError as error:
