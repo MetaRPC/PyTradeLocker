@@ -53,10 +53,10 @@ Money, prices and quantities are decimal text on the wire.
 
 ```python
 from decimal import Decimal
-from MetaRpcTradeLocker import dec, to_decimal
+from MetaRpcTradeLocker import tradelocker_pb2, dec, to_decimal
 
-request.price.CopyFrom(dec(Decimal("1.10001")))  # a float is refused
-balance = to_decimal(summary.balance)             # None means "not available", never zero
+request = tradelocker_pb2.PlaceOrderRequest(price=dec(Decimal("1.10001")))  # a float is refused
+balance = to_decimal(tradelocker_pb2.AccountSummaryReply().balance)           # None means "not available", never zero
 ```
 
 Quantities are units, not lots.

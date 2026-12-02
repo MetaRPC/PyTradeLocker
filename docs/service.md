@@ -1,5 +1,13 @@
 # TradeLockerService
 
+The snippets on this page use:
+
+```python
+from MetaRpcTradeLocker import TradeLockerAccount, TradeLockerService
+
+account: TradeLockerAccount      # connected, see "Getting started"
+```
+
 The middle layer: `Decimal` values and symbol names.
 
 ```python

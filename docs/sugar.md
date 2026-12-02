@@ -1,5 +1,14 @@
 # TradeLockerSugar
 
+The snippets on this page use:
+
+```python
+from decimal import Decimal
+from MetaRpcTradeLocker import TradeLockerAccount, TradeLockerSugar
+
+account: TradeLockerAccount      # connected, see "Getting started"
+```
+
 The top layer: one line per trade. Quantities are units, not lots.
 
 ```python
